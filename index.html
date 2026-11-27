@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Youth Remote Work &amp; Opportunity Board</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="./css/styles.css" />
+</head>
+
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a href="./index.html" class="brand">
+                <span class="brand-badge">YR</span>
+                <span>Youth Remote Board</span>
+            </a>
+            <nav class="main-nav">
+                <a href="./index.html" class="nav-link active">Browse Opportunities</a>
+                <a href="./saved/index.html" class="nav-link">
+                    Saved Jobs <span id="saved-count" class="count-pill">0</span>
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <section class="hero">
+        <div class="container">
+            <p class="eyebrow">WORK FROM ANYWHERE. GROW FROM EVERYWHERE.</p>
+            <h1>Your next remote opportunity is closer than you think.</h1>
+            <p class="hero-sub">
+                Curated entry-level and remote roles for students, developers, and digital creatives in South Sudan and
+                beyond.
+            </p>
+
+            <form id="search-form" class="search-bar">
+                <input type="search" id="search-input" placeholder="Job title, skill, or company..."
+                    aria-label="Search jobs" />
+                <select id="category-filter" aria-label="Filter by category">
+                    <option value="all">All Categories</option>
+                    <option value="Software Development">Software Development</option>
+                    <option value="Design">Design</option>
+                    <option value="Customer Service">Customer Support</option>
+                    <option value="Marketing">Marketing</option>
+                    <option value="Writing">Writing</option>
+                </select>
+                <select id="type-filter" aria-label="Filter by role type">
+                    <option value="all">All Role Types</option>
+                    <option value="full_time">Full-Time</option>
+                    <option value="contract">Contract</option>
+                    <option value="freelance">Freelance</option>
+                    <option value="internship">Internship</option>
+                </select>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="worldwide-only" />
+                    <span>Worldwide only</span>
+                </label>
+                <button type="submit" class="btn-primary">Search Jobs</button>
+            </form>
+        </div>
+    </section>
+
+    <main class="container main-layout">
+        <section class="jobs-section">
+            <div class="section-header">
+                <div>
+                    <span class="section-kicker">LIVE OPPORTUNITIES</span>
+                    <h2>Opportunities for you</h2>
+                </div>
+                <p id="results-count" class="results-meta">Loading roles...</p>
+            </div>
+            <div id="alert-banner" class="alert-banner hidden" role="status"></div>
+            <div id="jobs-grid" class="jobs-grid"></div>
+        </section>
+
+        <aside class="readiness-card">
+            <span class="readiness-pill">BEFORE YOU APPLY</span>
+            <h3>Are you remote-work ready?</h3>
+            <p>Tick off the essentials before submitting your application.</p>
+            <ul id="readiness-list" class="readiness-list">
+                <li><label><input type="checkbox" data-check="workspace" /> A quiet, focused workspace</label></li>
+                <li><label><input type="checkbox" data-check="internet" /> Reliable internet connection</label></li>
+                <li><label><input type="checkbox" data-check="cv" /> A clear one-page CV / resume</label></li>
+                <li><label><input type="checkbox" data-check="portfolio" /> Portfolio or GitHub work samples</label>
+                </li>
+                <li><label><input type="checkbox" data-check="payout" /> Verified international payout method</label>
+                </li>
+            </ul>
+        </aside>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <p>&copy; 2026 Youth Remote Work &amp; Opportunity Board &bull; Built by Isaac Malou (WDD 330)</p>
+        </div>
+    </footer>
+
+    <script type="module" src="./js/main.js"></script>
+</body>
+
+</html>
