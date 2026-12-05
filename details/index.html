@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Opportunity Details &bull; Youth Remote Work Board</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="../css/styles.css" />
+</head>
+
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a href="../index.html" class="brand">
+                <span class="brand-badge">YR</span>
+                <span>Youth Remote Board</span>
+            </a>
+            <nav class="main-nav">
+                <a href="../index.html" class="nav-link">Browse Opportunities</a>
+                <a href="../saved/index.html" class="nav-link">
+                    Saved Jobs <span id="saved-count" class="count-pill">0</span>
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container detail-main">
+        <a href="../index.html" class="back-link">&larr; Back to Opportunities</a>
+        <div id="job-detail" class="detail-card"></div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <p>&copy; 2026 Youth Remote Work &amp; Opportunity Board &bull; Built by Isaac Malou (WDD 330)</p>
+        </div>
+    </footer>
+
+    <script type="module">
+        import { fetchAllJobs } from "../js/JobService.mjs";
+        import { getSavedJobs, isJobSaved, toggleSavedJob } from "../js/StorageManager.mjs";
+
+        const detailContainer = document.querySelector("#job-detail");
+        const savedCountEl = document.querySelector("#saved-count");
+
+        function updateCount() {
+            if (savedCountEl) {
+                savedCountEl.textContent = String(getSavedJobs().length);
+            }
+        }
+
+        async function loadJob() {
+            const params = new URLSearchParams(window.location.search);
+            const jobId = params.get("id");
+            if (!jobId) return null;
+
+            const savedMatch = getSavedJobs().find((item) => item.id === jobId);
+            if (savedMatch) return savedMatch;
+
+            try {
+                const cachedRaw = sessionStorage.getItem("yrwb_selected_job");
+                if (cachedRaw) {
+                    const cached = JSON.parse(cachedRaw);
+                    if (cached && cached.id === jobId) return cached;
+                }
+            } catch {
+                // Ignore storage errors
+            }
+
+            try {
+                const { jobs } = await fetchAllJobs();
+                return jobs.find((item) => item.id === jobId) || null;
+            } catch {
+                return null;
+            }
+        }
+
+        function stripHtml(html) {
+            const temp = document.createElement("div");
+            temp.innerHTML = html || "";
+            return (temp.textContent || temp.innerText || "").trim();
+        }
+
+        async function renderDetail() {
+            updateCount();
+            detailContainer.innerHTML = "<p>Loading opportunity details...</p>";
+            const job = await loadJob();
+
+            if (!job) {
+                detailContainer.innerHTML = `
+          <h2>Opportunity not found</h2>
+          <p>Select a role from the main listings page to view its full details.</p>
+          <a href="../index.html" class="btn-primary">Return to Board</a>
+        `;
+                return;
+            }
+
+            const saved = isJobSaved(job.id);
+            const plainDescription = stripHtml(job.description) || "Full description is available on the employer's listing page.";
+
+            detailContainer.innerHTML = `
+        <span class="badge-worldwide">${job.location}</span>
+        <h1>${job.title}</h1>
+        <p class="job-meta"><strong>${job.company}</strong> &bull; ${job.source} &bull; ${job.category} &bull; ${job.jobType}</p>
+        <p class="job-tags"><strong>Compensation / Salary:</strong> ${job.salary || "Not specified"} &bull; <strong>Posted:</strong> ${job.publishedAt || "Recent"}</p>
+        <div class="detail-description">
+          <h3>Role Overview</h3>
+          <p>${plainDescription}</p>
+        </div>
+        <div class="detail-tips">
+          <h3>Remote Applicant Quick Check</h3>
+          <p>Confirm time-zone expectations, contract terms, and supported international payout methods before applying.</p>
+        </div>
+        <div class="card-actions">
+          <button type="button" id="toggle-save-btn" class="btn-save ${saved ? "saved" : ""}">
+            ${saved ? "Saved in Tracker" : "Save Opportunity"}
+          </button>
+          <a href="${job.url}" target="_blank" rel="noopener noreferrer" class="btn-primary">
+            Apply on Official Site &rarr;
+          </a>
+        </div>
+      `;
+
+            document.querySelector("#toggle-save-btn").addEventListener("click", () => {
+                toggleSavedJob(job);
+                renderDetail();
+            });
+        }
+
+        renderDetail();
+    </script>
+</body>
+
+</html>

@@ -1,15 +1,27 @@
 import { fetchAllJobs } from "./JobService.mjs";
-// DOM elements
+import { renderLoadingSkeletons, renderJobsList } from "./JobList.mjs";
+import {
+    getSavedJobs,
+    toggleSavedJob,
+    getChecklistState,
+    setChecklistItem,
+    getSavedPrefs,
+    savePrefs
+} from "./StorageManager.mjs";
+
 const jobsGrid = document.querySelector("#jobs-grid");
 const resultsCount = document.querySelector("#results-count");
 const alertBanner = document.querySelector("#alert-banner");
+const savedCountEl = document.querySelector("#saved-count");
 const searchForm = document.querySelector("#search-form");
 const searchInput = document.querySelector("#search-input");
 const categoryFilter = document.querySelector("#category-filter");
 const typeFilter = document.querySelector("#type-filter");
 const worldwideOnly = document.querySelector("#worldwide-only");
+const readinessInputs = document.querySelectorAll("#readiness-list input[type='checkbox']");
 
 let allJobs = [];
+let currentFiltered = [];
 
 function showAlert(message) {
     alertBanner.textContent = message;
@@ -20,64 +32,92 @@ function clearAlert() {
     alertBanner.textContent = "";
     alertBanner.classList.add("hidden");
 }
-// Render job listings to the DOM
-function renderJobs(jobs) {
-    resultsCount.textContent = `${jobs.length} role${jobs.length === 1 ? "" : "s"} found`;
 
-    if (jobs.length === 0) {
-        jobsGrid.innerHTML = "<p>No matching remote roles found. Try clearing a filter.</p>";
-        return;
+function updateSavedCount() {
+    if (savedCountEl) {
+        savedCountEl.textContent = String(getSavedJobs().length);
     }
-
-    jobsGrid.innerHTML = jobs
-        .slice(0, 24)
-        .map(
-            (job) => `
-      <article class="job-card">
-        <div>
-          <span class="badge-worldwide">${job.location}</span>
-          <h3>${job.title}</h3>
-          <p><strong>${job.company}</strong> &bull; ${job.source}</p>
-        </div>
-        <div>
-          <p><small>${job.category} &bull; ${job.jobType}</small></p>
-          <a class="btn-primary" href="${job.url}" target="_blank" rel="noopener noreferrer">
-            View Role
-          </a>
-        </div>
-      </article>
-    `
-        )
-        .join("");
 }
-// Apply filters based on user input
+
+function initReadinessChecklist() {
+    const savedState = getChecklistState();
+    readinessInputs.forEach((checkbox) => {
+        const key = checkbox.dataset.check;
+        checkbox.checked = Boolean(savedState[key]);
+        checkbox.addEventListener("change", () => {
+            setChecklistItem(key, checkbox.checked);
+        });
+    });
+}
+
+function restorePreferences() {
+    const prefs = getSavedPrefs();
+    searchInput.value = prefs.query || "";
+    categoryFilter.value = prefs.category || "all";
+    typeFilter.value = prefs.roleType || "all";
+    worldwideOnly.checked = Boolean(prefs.worldwide);
+}
+
+function matchesCategorySmart(jobCategory, selectedCategory) {
+    if (selectedCategory === "all") return true;
+    const cat = jobCategory.toLowerCase();
+    const sel = selectedCategory.toLowerCase();
+    if (sel.includes("software")) {
+        return cat.includes("software") || cat.includes("dev") || cat.includes("engineer") || cat.includes("web");
+    }
+    if (sel.includes("customer")) {
+        return cat.includes("customer") || cat.includes("support");
+    }
+    return cat.includes(sel);
+}
+
+function matchesRoleTypeSmart(jobType, selectedType) {
+    if (selectedType === "all") return true;
+    const normalizedJobType = jobType.toLowerCase().replace(/[-_\s]/g, "");
+    const normalizedSelected = selectedType.toLowerCase().replace(/[-_\s]/g, "");
+    return normalizedJobType.includes(normalizedSelected);
+}
+
 function applyFilters() {
     const query = searchInput.value.trim().toLowerCase();
     const category = categoryFilter.value;
     const roleType = typeFilter.value;
     const requireWorldwide = worldwideOnly.checked;
 
-    const filtered = allJobs.filter((job) => {
+    savePrefs({ query: searchInput.value.trim(), category, roleType, worldwide: requireWorldwide });
+
+    currentFiltered = allJobs.filter((job) => {
         const matchesQuery =
             !query ||
             job.title.toLowerCase().includes(query) ||
             job.company.toLowerCase().includes(query) ||
             job.category.toLowerCase().includes(query);
 
-        const matchesCategory =
-            category === "all" || job.category.toLowerCase().includes(category.toLowerCase());
-
-        const matchesType =
-            roleType === "all" || job.jobType.toLowerCase().includes(roleType.toLowerCase());
-
+        const matchesCategory = matchesCategorySmart(job.category, category);
+        const matchesType = matchesRoleTypeSmart(job.jobType, roleType);
         const matchesWorldwide =
-            !requireWorldwide || job.location.toLowerCase().includes("worldwide");
+            !requireWorldwide ||
+            job.location.toLowerCase().includes("worldwide") ||
+            job.location.toLowerCase().includes("anywhere");
 
         return matchesQuery && matchesCategory && matchesType && matchesWorldwide;
     });
 
-    renderJobs(filtered);
+    renderJobsList(jobsGrid, resultsCount, currentFiltered);
 }
+
+jobsGrid.addEventListener("click", (event) => {
+    const saveBtn = event.target.closest("[data-save-id]");
+    if (!saveBtn) return;
+
+    const jobId = saveBtn.dataset.saveId;
+    const job = allJobs.find((item) => item.id === jobId);
+    if (!job) return;
+
+    toggleSavedJob(job);
+    updateSavedCount();
+    renderJobsList(jobsGrid, resultsCount, currentFiltered);
+});
 
 searchForm.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -87,18 +127,24 @@ searchForm.addEventListener("submit", (event) => {
 [categoryFilter, typeFilter, worldwideOnly].forEach((el) => {
     el.addEventListener("change", applyFilters);
 });
-// Initialize the application
+
 async function init() {
+    updateSavedCount();
+    initReadinessChecklist();
+    restorePreferences();
+    renderLoadingSkeletons(jobsGrid, 6);
+
     try {
         clearAlert();
         const { jobs, errors } = await fetchAllJobs();
         allJobs = jobs;
-        renderJobs(allJobs);
+        applyFilters();
         if (errors.length > 0) {
             showAlert(`Partial feed notice: ${errors.join(", ")}.`);
         }
     } catch (err) {
         resultsCount.textContent = "0 roles found";
+        jobsGrid.innerHTML = "";
         showAlert(err.message || "Failed to load remote opportunities.");
     }
 }

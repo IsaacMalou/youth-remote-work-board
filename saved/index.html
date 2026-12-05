@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Saved Opportunities &bull; Youth Remote Work Board</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="../css/styles.css" />
+</head>
+
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a href="../index.html" class="brand">
+                <span class="brand-badge">YR</span>
+                <span>Youth Remote Board</span>
+            </a>
+            <nav class="main-nav">
+                <a href="../index.html" class="nav-link">Browse Opportunities</a>
+                <a href="../saved/index.html" class="nav-link active">
+                    Saved Jobs <span id="saved-count" class="count-pill">0</span>
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container detail-main">
+        <div class="section-header">
+            <div>
+                <span class="section-kicker">PERSONAL TRACKER</span>
+                <h1>Saved Opportunities</h1>
+            </div>
+            <p id="saved-summary" class="results-meta">0 saved roles</p>
+        </div>
+        <div id="saved-list" class="jobs-grid"></div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <p>&copy; 2026 Youth Remote Work &amp; Opportunity Board &bull; Built by Isaac Malou (WDD 330)</p>
+        </div>
+    </footer>
+
+    <script type="module">
+        import { getSavedJobs, toggleSavedJob, updateJobStatus } from "../js/StorageManager.mjs";
+
+        const savedListEl = document.querySelector("#saved-list");
+        const savedCountEl = document.querySelector("#saved-count");
+        const savedSummaryEl = document.querySelector("#saved-summary");
+        const statuses = ["Saved", "Preparing CV", "Applied", "Interviewing"];
+
+        function renderSaved() {
+            const jobs = getSavedJobs();
+            if (savedCountEl) savedCountEl.textContent = String(jobs.length);
+            if (savedSummaryEl) {
+                savedSummaryEl.textContent = `${jobs.length} saved role${jobs.length === 1 ? "" : "s"}`;
+            }
+
+            if (jobs.length === 0) {
+                savedListEl.innerHTML = `
+          <div class="empty-state">
+            <h3>No saved jobs yet</h3>
+            <p>Click <strong>Save</strong> on any opportunity on the main board to track your application here.</p>
+            <a href="../index.html" class="btn-primary">Browse Jobs</a>
+          </div>
+        `;
+                return;
+            }
+
+            savedListEl.innerHTML = jobs
+                .map((job) => {
+                    const options = statuses
+                        .map(
+                            (st) =>
+                                `<option value="${st}" ${job.status === st ? "selected" : ""}>${st}</option>`
+                        )
+                        .join("");
+
+                    return `
+            <article class="job-card">
+              <div>
+                <span class="badge-worldwide">${job.location}</span>
+                <h3>${job.title}</h3>
+                <p class="job-meta"><strong>${job.company}</strong> &bull; ${job.source}</p>
+                <label class="status-label">
+                  Status:
+                  <select data-status-id="${job.id}" class="status-select">
+                    ${options}
+                  </select>
+                </label>
+              </div>
+              <div class="card-actions">
+                <a href="${job.url}" target="_blank" rel="noopener noreferrer" class="btn-primary">Apply</a>
+                <button type="button" data-remove-id="${job.id}" class="btn-save saved">Remove</button>
+              </div>
+            </article>
+          `;
+                })
+                .join("");
+        }
+
+        savedListEl.addEventListener("change", (event) => {
+            const select = event.target.closest("[data-status-id]");
+            if (!select) return;
+            updateJobStatus(select.dataset.statusId, select.value);
+            renderSaved();
+        });
+
+        savedListEl.addEventListener("click", (event) => {
+            const btn = event.target.closest("[data-remove-id]");
+            if (!btn) return;
+            const job = getSavedJobs().find((item) => item.id === btn.dataset.removeId);
+            if (!job) return;
+            toggleSavedJob(job);
+            renderSaved();
+        });
+
+        renderSaved();
+    </script>
+</body>
+
+</html>
