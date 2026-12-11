@@ -1,5 +1,5 @@
 import { isJobSaved } from "./StorageManager.mjs";
-
+// Renders loading skeletons for the job list
 export function renderLoadingSkeletons(container, count = 6) {
     container.innerHTML = Array.from({ length: count })
         .map(
@@ -14,7 +14,7 @@ export function renderLoadingSkeletons(container, count = 6) {
         )
         .join("");
 }
-
+// Renders the list of jobs into the specified container
 export function renderJobsList(container, countEl, jobs) {
     countEl.textContent = `${jobs.length} role${jobs.length === 1 ? "" : "s"} found`;
 
@@ -27,7 +27,7 @@ export function renderJobsList(container, countEl, jobs) {
     `;
         return;
     }
-
+// Render job cards for each job in the list
     container.innerHTML = jobs
         .slice(0, 24)
         .map((job) => {

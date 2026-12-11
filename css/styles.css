@@ -1,3 +1,4 @@
+/* CSS Variables for colors, fonts, and other design tokens */
 :root {
     --bg-page: #f7f5ef;
     --bg-surface: #ffffff;
@@ -293,6 +294,7 @@ a {
     transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
+/* Job Card Hover Effects */
 .job-card:hover {
     transform: translateY(-2px);
     box-shadow: 0 10px 24px rgba(23, 35, 31, 0.08);

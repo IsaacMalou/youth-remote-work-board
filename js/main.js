@@ -77,7 +77,7 @@ function matchesRoleTypeSmart(jobType, selectedType) {
     const normalizedSelected = selectedType.toLowerCase().replace(/[-_\s]/g, "");
     return normalizedJobType.includes(normalizedSelected);
 }
-
+// Applies filters based on user input and updates the job list
 function applyFilters() {
     const query = searchInput.value.trim().toLowerCase();
     const category = categoryFilter.value;
@@ -105,7 +105,7 @@ function applyFilters() {
 
     renderJobsList(jobsGrid, resultsCount, currentFiltered);
 }
-
+// Event listener for save buttons on job cards
 jobsGrid.addEventListener("click", (event) => {
     const saveBtn = event.target.closest("[data-save-id]");
     if (!saveBtn) return;
@@ -118,7 +118,7 @@ jobsGrid.addEventListener("click", (event) => {
     updateSavedCount();
     renderJobsList(jobsGrid, resultsCount, currentFiltered);
 });
-
+// Event listener for the search form submission
 searchForm.addEventListener("submit", (event) => {
     event.preventDefault();
     applyFilters();
